@@ -5,6 +5,7 @@ from openai import OpenAI
 def parse_cmd_agrs() -> "Namespace":
     parser = argparse.ArgumentParser(description="ai_agent")
     parser.add_argument("user_prompt", type=str, help="User prompt")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     return parser.parse_args()
 
 def generate_content(client: OpenAI, messages: list) -> None:
@@ -16,10 +17,7 @@ def generate_content(client: OpenAI, messages: list) -> None:
     if not usage:
         raise RuntimeError("Error: failed API request")
 
-    print(f"Prompt tokens: {usage.prompt_tokens}")
-    print(f"Response tokens: {usage.completion_tokens}")
-    print("Response:")
-    print(response.choices[0].message.content)
+    return response
 
 def main() -> None:
     args = parse_cmd_agrs()
@@ -36,10 +34,14 @@ def main() -> None:
         api_key=api_key,
     )
 
-    generate_content(client, messages)
+    response = generate_content(client, messages)
 
-    print(f"Prompt tokens: ")
-    print(f"Response tokens: ")
+    if args.verbose:
+        print(f"User prompt: {args.user_prompt}")
+        print(f"Prompt tokens: {usage.prompt_tokens}")
+        print(f"Response tokens: {usage.completion_tokens}")
+        print("Response:")
+    print(response.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
