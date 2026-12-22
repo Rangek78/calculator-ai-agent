@@ -2,7 +2,7 @@ import os, argparse, json
 from dotenv import load_dotenv
 from openai import OpenAI
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def parse_cmd_agrs() -> "Namespace":
     parser = argparse.ArgumentParser(description="ai_agent")
@@ -25,6 +25,7 @@ def generate_content(client: OpenAI, messages: list) -> "ChatCompletion":
 
 def main() -> None:
     args = parse_cmd_agrs()
+    is_verbose: bool = args.verbose
     messages: list[dict[str, str]] = [
         { "role": "system", "content": system_prompt },
         { "role": "user", "content": args.user_prompt },
@@ -41,16 +42,20 @@ def main() -> None:
 
     response = generate_content(client, messages)
 
-    if args.verbose:
+    if is_verbose:
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {response.usage.prompt_tokens}")
         print(f"Response tokens: {response.usage.completion_tokens}")
         print("Response:")
     message = response.choices[0].message
+
     if message.tool_calls:
         for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args})")
+            result_message = call_function(tool_call, verbose=is_verbose)
+            if not result_message["content"]:
+                raise RuntimeError("Error: \"content\" is empty")
+            if is_verbose:
+                print(f"-> {result_message["content"]}")
     else:
         print(message.content)
 
