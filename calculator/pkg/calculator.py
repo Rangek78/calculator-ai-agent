@@ -8,12 +8,14 @@ class Calculator:
             "-": lambda a, b: a - b,
             "*": lambda a, b: a * b,
             "/": lambda a, b: a / b,
+            "^": lambda a, b: a ** b,
         }
         self.precedence: dict[str, int] = {
             "+": 1,
             "-": 1,
             "*": 2,
             "/": 2,
+            "^": 3,
         }
 
     def evaluate(self, expression: str) -> float | None:
